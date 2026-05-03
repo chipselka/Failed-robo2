@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CorrectRobo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Outfit', 'sans-serif'],
+            body: ['Work Sans', 'sans-serif'],
+          },
+          colors: {
+            primary: '#0EA5E9',
+            secondary: '#38BDF8',
+            accent: '#00FFFF',
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #000;
+      font-family: 'Work Sans', sans-serif;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #0a0a1a; }
+    ::-webkit-scrollbar-thumb { background: #0EA5E9; border-radius: 3px; }
+
+    /* ── Utilities ── */
+    .glass {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #38BDF8 0%, #0EA5E9 40%, #00FFFF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .dot-grid {
+      background-image: radial-gradient(rgba(14,165,233,0.15) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    /* ── Reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── Navbar ── */
+    .nav-pill {
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* ── SplineScene (Component 1) ── */
+    .spotlight-svg {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+      width: 138%;
+      height: 169%;
+      top: -40%;
+      left: -10%;
+      opacity: 0;
+      animation: spotlight-in 1.5s ease-out 0.5s forwards;
+    }
+    @keyframes spotlight-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes robot-float {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-14px); }
+    }
+    @keyframes spin-cw  { to { transform: translate(-50%,-50%) rotate(360deg);  } }
+    @keyframes spin-ccw { to { transform: translate(-50%,-50%) rotate(-360deg); } }
+    .orbit-1 {
+      position: absolute; top: 50%; left: 50%;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      border: 1px dashed rgba(14,165,233,0.25);
+      animation: spin-cw 20s linear infinite;
+    }
+    .orbit-2 {
+      position: absolute; top: 50%; left: 50%;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      border: 1px dashed rgba(14,165,233,0.12);
+      animation: spin-ccw 30s linear infinite;
+    }
+
+    /* ── Evervault Card (Component 2) ── */
+    .ever-wrap {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      aspect-ratio: 1;
+      cursor: crosshair;
+    }
+    .ever-base-layer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(white, transparent);
+      mask-image: linear-gradient(white, transparent);
+      -webkit-mask-image: linear-gradient(white, transparent);
+      border-radius: inherit;
+      opacity: 0.05;
+    }
+    .ever-gradient-layer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #22c55e, #3b82f6);
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .ever-chars-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      mix-blend-mode: overlay;
+    }
+    .ever-chars-layer p {
+      position: absolute;
+      inset: 0;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 10px;
+      font-weight: bold;
+      line-height: 1.4;
+      color: #fff;
+      word-break: break-all;
+      white-space: pre-wrap;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ever-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .ever-badge {
+      position: relative;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ever-badge-blur {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.8);
+      filter: blur(8px);
+    }
+    .ever-badge span {
+      position: relative;
+      z-index: 1;
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* ── Logo Cloud (Component 4) ── */
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      position: relative;
+      border-left: 1px solid rgba(255,255,255,0.08);
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    @media (min-width: 768px) {
+      .logo-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .logo-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+      position: relative;
+      background: rgba(0,0,0,0);
+      border: 1px solid rgba(255,255,255,0.07);
+      transition: background 0.3s ease;
+    }
+    .logo-cell.muted { background: rgba(14,165,233,0.04); }
+    .logo-cell img {
+      height: 18px;
+      width: auto;
+      max-width: 110px;
+      filter: brightness(0) invert(1);
+      opacity: 0.55;
+      pointer-events: none;
+      user-select: none;
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    .logo-cell:hover { background: rgba(14,165,233,0.06); }
+    .logo-cell:hover img {
+      opacity: 0.9;
+      filter: brightness(0) invert(1) drop-shadow(0 0 6px rgba(14,165,233,0.7));
+    }
+    .logo-plus {
+      position: absolute;
+      color: rgba(255,255,255,0.18);
+      width: 24px;
+      height: 24px;
+    }
+    .logo-plus.br { bottom: -12px; right: -12px; z-index: 10; }
+    .logo-plus.bl { bottom: -12px; left: -12px; z-index: 10; }
+
+    /* ── Testimonials (Component 5) ── */
+    .testi-col {
+      overflow: hidden;
+      height: 740px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent, black 20%, black 80%, transparent);
+      mask-image: linear-gradient(to bottom, transparent, black 20%, black 80%, transparent);
+    }
+    .testi-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 20px;
+      will-change: transform;
+    }
+    @keyframes scroll-up {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-50%); }
+    }
+    .testi-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 24px;
+      padding: 36px;
+      width: 280px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 40px rgba(14,165,233,0.05);
+    }
+
+    /* ── World Map (Component 6) ── */
+    .map-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .map-dot-bg {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(14,165,233,0.18) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .map-fade {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: linear-gradient(to bottom,
+        #000 0%, transparent 12%,
+        transparent 88%, #000 100%);
+    }
+    .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+    .map-path {
+      stroke-dasharray: 600;
+      stroke-dashoffset: 600;
+      animation: draw-path 2s ease-out forwards;
+    }
+    @keyframes draw-path { to { stroke-dashoffset: 0; } }
+
+    /* ── FAQ Accordion (Component 7) ── */
+    .faq-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, opacity 0.35s ease;
+      opacity: 0;
+    }
+    .faq-item.open .faq-content {
+      max-height: 300px;
+      opacity: 1;
+    }
+    .faq-chevron {
+      transition: transform 0.35s ease;
+      flex-shrink: 0;
+    }
+    .faq-item.open .faq-chevron { transform: rotate(180deg); }
+
+    /* ── Mobile menu ── */
+    #mobile-menu {
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    #mobile-menu.open { transform: translateX(0); }
+  </style>
+</head>
+<body>
+
+  <!-- ══════════ COMPONENT 8 · NAVBAR ══════════ -->
+  <div class="fixed top-0 left-0 right-0 z-50 flex justify-center py-5 px-4">
+    <div class="nav-pill flex items-center justify-between px-6 py-3 rounded-full shadow-xl w-full max-w-3xl">
+
+      <!-- Logo mark -->
+      <div class="flex items-center">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+             style="background: linear-gradient(135deg,#FF9966,#FF5E62)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2a2 2 0 0 1 2 2v1h2a2 2 0 0 1 2 2v2h1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-1v2a2 2 0 0 1-2 2h-2v1a2 2 0 0 1-4 0v-1H8a2 2 0 0 1-2-2v-2H5a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1h1V7a2 2 0 0 1 2-2h2V4a2 2 0 0 1 2-2z" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="9.5" cy="11.5" r="1" fill="#fff"/>
+            <circle cx="14.5" cy="11.5" r="1" fill="#fff"/>
+            <path d="M10 15s.667.5 2 .5 2-.5 2-.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Desktop links -->
+      <nav class="hidden md:flex items-center gap-8">
+        <a href="#hero"        class="text-sm font-medium text-gray-800 hover:text-gray-500 transition-colors">Home</a>
+        <a href="#logos"       class="text-sm font-medium text-gray-800 hover:text-gray-500 transition-colors">Partners</a>
+        <a href="#worldmap"    class="text-sm font-medium text-gray-800 hover:text-gray-500 transition-colors">Docs</a>
+        <a href="#faqs"        class="text-sm font-medium text-gray-800 hover:text-gray-500 transition-colors">Projects</a>
+      </nav>
+
+      <!-- Desktop CTA -->
+      <a href="#evervault"
+         class="hidden md:inline-flex items-center justify-center px-5 py-2 text-sm font-semibold text-white bg-black rounded-full hover:bg-gray-800 transition-colors">
+        Get Started
+      </a>
+
+      <!-- Mobile hamburger -->
+      <button class="md:hidden p-1 text-gray-800" onclick="toggleMenu()" aria-label="Open menu">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24">
+          <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Overlay -->
+  <div id="mobile-menu" class="fixed inset-0 bg-white z-40 flex flex-col items-center justify-center gap-8">
+    <button onclick="toggleMenu()" class="absolute top-6 right-6 p-2" aria-label="Close menu">
+      <svg class="w-6 h-6 text-gray-800" fill="none" viewBox="0 0 24 24">
+        <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+    <a href="#hero"     onclick="toggleMenu()" class="text-2xl font-semibold text-gray-900 font-heading">Home</a>
+    <a href="#logos"    onclick="toggleMenu()" class="text-2xl font-semibold text-gray-900 font-heading">Partners</a>
+    <a href="#worldmap" onclick="toggleMenu()" class="text-2xl font-semibold text-gray-900 font-heading">Docs</a>
+    <a href="#faqs"     onclick="toggleMenu()" class="text-2xl font-semibold text-gray-900 font-heading">Projects</a>
+    <a href="#evervault" onclick="toggleMenu()"
+       class="inline-flex items-center justify-center px-8 py-3 text-base font-semibold text-white bg-black rounded-full mt-4">
+      Get Started
+    </a>
+  </div>
+
+
+  <!-- ══════════ COMPONENT 1 · SPLINESCENE HERO ══════════ -->
+  <section id="hero" class="min-h-screen flex items-center justify-center px-4 pt-24 pb-16">
+    <div class="w-full max-w-6xl">
+      <div class="relative w-full rounded-2xl overflow-hidden" style="height:560px;background:rgba(2,2,15,0.97);border:1px solid rgba(255,255,255,0.08)">
+
+        <!-- Spotlight SVG (from aceternity/spotlight) -->
+        <svg class="spotlight-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3787 2842" fill="none" aria-hidden="true">
+          <g filter="url(#spot-filter)">
+            <ellipse cx="1924.71" cy="273.501" rx="1924.71" ry="273.501"
+              transform="matrix(-0.822377 -0.568943 -0.568943 0.822377 3631.88 2291.09)"
+              fill="white" fill-opacity="0.21"/>
+          </g>
+          <defs>
+            <filter id="spot-filter" x="0.86" y="0.84" width="3785.16" height="2840.26"
+              filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+              <feFlood flood-opacity="0" result="bg"/>
+              <feBlend mode="normal" in="SourceGraphic" in2="bg" result="shape"/>
+              <feGaussianBlur stdDeviation="151" result="blur"/>
+            </filter>
+          </defs>
+        </svg>
+
+        <!-- Layout -->
+        <div class="flex h-full relative z-10">
+
+          <!-- Left: text content -->
+          <div class="flex-1 p-10 md:p-16 flex flex-col justify-center">
+            <h1 class="font-heading font-800 text-5xl md:text-6xl leading-tight mb-6"
+                style="background:linear-gradient(180deg,#f5f5f5 0%,#777 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">
+              Interactive<br>3D
+            </h1>
+            <p class="text-neutral-400 max-w-sm leading-relaxed text-base">
+              Bring your UI to life with beautiful 3D scenes. Create immersive experiences
+              that capture attention and enhance your design.
+            </p>
+            <div class="mt-8 flex gap-3">
+              <a href="#evervault"
+                 class="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-white transition-all"
+                 style="background:linear-gradient(135deg,#0EA5E9,#0080FF);box-shadow:0 0 30px rgba(14,165,233,0.4)">
+                Explore
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right: animated robot -->
+          <div class="flex-1 relative flex items-center justify-center overflow-hidden">
+            <!-- Background glow -->
+            <div class="absolute rounded-full opacity-20"
+                 style="width:260px;height:260px;background:radial-gradient(circle,#0EA5E9,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+
+            <!-- Orbit rings -->
+            <div class="orbit-1"></div>
+            <div class="orbit-2"></div>
+
+            <!-- Robot SVG -->
+            <svg style="animation:robot-float 4s ease-in-out infinite;position:relative;z-index:2"
+                 width="200" height="240" viewBox="0 0 200 240" fill="none">
+              <!-- Antenna -->
+              <line x1="100" y1="20" x2="100" y2="52" stroke="#0EA5E9" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="100" cy="13" r="8" fill="#0EA5E9"/>
+              <circle cx="100" cy="13" r="4" fill="#00FFFF" opacity="0.9">
+                <animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.9;0.2;0.9" dur="2s" repeatCount="indefinite"/>
+              </circle>
+              <!-- Head -->
+              <rect x="58" y="52" width="84" height="72" rx="18" fill="rgba(14,165,233,0.12)" stroke="#0EA5E9" stroke-width="1.5"/>
+              <!-- Eyes -->
+              <ellipse cx="82" cy="82" rx="11" ry="11" fill="#0EA5E9" opacity="0.9"/>
+              <ellipse cx="118" cy="82" rx="11" ry="11" fill="#0EA5E9" opacity="0.9"/>
+              <circle cx="85" cy="80" r="4" fill="white"/>
+              <circle cx="121" cy="80" r="4" fill="white"/>
+              <!-- Mouth -->
+              <path d="M84 104 Q100 115 116 104" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" fill="none"/>
+              <!-- Neck -->
+              <rect x="88" y="124" width="24" height="14" rx="5" fill="rgba(14,165,233,0.25)" stroke="#0EA5E9" stroke-width="1"/>
+              <!-- Body -->
+              <rect x="42" y="138" width="116" height="82" rx="18" fill="rgba(14,165,233,0.08)" stroke="#0EA5E9" stroke-width="1.5"/>
+              <!-- Chest panel -->
+              <rect x="78" y="156" width="44" height="28" rx="9" fill="rgba(14,165,233,0.18)" stroke="#00FFFF" stroke-width="1"/>
+              <rect x="86" y="164" width="28" height="12" rx="4" fill="#0EA5E9" opacity="0.7">
+                <animate attributeName="opacity" values="0.7;1;0.7" dur="1.5s" repeatCount="indefinite"/>
+              </rect>
+              <!-- Arms -->
+              <rect x="15" y="144" width="24" height="56" rx="11" fill="rgba(14,165,233,0.12)" stroke="#0EA5E9" stroke-width="1.5" transform="rotate(-8 15 144)"/>
+              <rect x="161" y="144" width="24" height="56" rx="11" fill="rgba(14,165,233,0.12)" stroke="#0EA5E9" stroke-width="1.5" transform="rotate(8 161 144)"/>
+              <!-- Legs -->
+              <rect x="66" y="218" width="28" height="20" rx="8" fill="rgba(14,165,233,0.12)" stroke="#0EA5E9" stroke-width="1.5"/>
+              <rect x="106" y="218" width="28" height="20" rx="8" fill="rgba(14,165,233,0.12)" stroke="#0EA5E9" stroke-width="1.5"/>
+              <!-- Scan line -->
+              <rect x="42" y="138" width="116" height="2" fill="#0EA5E9" opacity="0">
+                <animateTransform attributeName="transform" type="translate" values="0,0;0,80;0,0" dur="3s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0;0.35;0" dur="3s" repeatCount="indefinite"/>
+              </rect>
+            </svg>
+
+            <!-- Floating data badges -->
+            <div class="glass absolute rounded-xl px-3 py-2 text-xs font-mono"
+                 style="top:14%;left:5%;animation:robot-float 3.5s ease-in-out infinite;animation-delay:0.4s">
+              <div class="text-gray-500 text-xs">Neural Net</div>
+              <div class="font-bold text-sm text-primary">98.7%</div>
+            </div>
+            <div class="glass absolute rounded-xl px-3 py-2 text-xs font-mono"
+                 style="bottom:18%;left:4%;animation:robot-float 3.5s ease-in-out infinite;animation-delay:1s">
+              <div class="text-gray-500 text-xs">Req / sec</div>
+              <div class="font-bold text-sm" style="color:#00FFFF">12.4k</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════ COMPONENT 2 · EVERVAULT CARD ══════════ -->
+  <section id="evervault" class="py-28 px-4">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <h2 class="font-heading font-bold text-4xl md:text-5xl mb-4">
+          <span class="gradient-text">Interactive</span> Experience
+        </h2>
+        <p class="text-gray-400 max-w-xl mx-auto text-base">Hover over the card below to reveal a dynamic cipher effect. Intelligence meets design.</p>
+      </div>
+
+      <div class="flex justify-center reveal" style="transition-delay:0.1s">
+        <!-- Outer wrapper with corner icons -->
+        <div class="relative p-0.5 max-w-sm w-full" style="border:2px solid rgba(255,255,255,0.08)">
+          <!-- Corners -->
+          <svg class="absolute -top-3 -left-3 w-6 h-6 text-white" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M12 6v12m6-6H6"/></svg>
+          <svg class="absolute -top-3 -right-3 w-6 h-6 text-white" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M12 6v12m6-6H6"/></svg>
+          <svg class="absolute -bottom-3 -left-3 w-6 h-6 text-white" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M12 6v12m6-6H6"/></svg>
+          <svg class="absolute -bottom-3 -right-3 w-6 h-6 text-white" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M12 6v12m6-6H6"/></svg>
+
+          <!-- Card -->
+          <div id="ever-card" class="ever-wrap"
+               onmousemove="everMove(event)"
+               onmouseleave="everLeave()">
+            <div class="ever-base-layer"></div>
+            <div id="ever-grad" class="ever-gradient-layer"></div>
+            <div id="ever-chars-layer" class="ever-chars-layer">
+              <p id="ever-text"></p>
+            </div>
+            <div class="ever-center">
+              <div class="ever-badge">
+                <div class="ever-badge-blur"></div>
+                <span>hover</span>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="text-white mt-4 text-sm font-light px-1">
+            Hover over this card to reveal an awesome effect.
+          </h2>
+          <p class="text-sm border border-white/20 rounded-full mt-3 mb-1 text-white px-3 py-1 inline-block">
+            Watch me hover
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════ COMPONENT 4 · LOGO CLOUD ══════════ -->
+  <section id="logos" class="py-20 px-4">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="text-center font-medium text-lg text-gray-400 mb-8 reveal" style="letter-spacing:-0.01em">
+        Companies we <span class="font-semibold text-white">collaborate</span> with.
+      </h2>
+
+      <div class="logo-grid reveal" style="transition-delay:0.1s">
+        <!-- Top full-width border -->
+        <div style="position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:100vw;height:1px;background:rgba(255,255,255,0.08);pointer-events:none"></div>
+
+        <!-- Row 1 -->
+        <div class="logo-cell muted" style="position:relative">
+          <img src="https://svgl.app/library/nvidia-wordmark-light.svg" alt="Nvidia" loading="lazy"/>
+          <svg class="logo-plus br" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <div class="logo-cell">
+          <img src="https://svgl.app/library/supabase_wordmark_light.svg" alt="Supabase" loading="lazy"/>
+        </div>
+        <div class="logo-cell muted" style="position:relative">
+          <img src="https://svgl.app/library/github_wordmark_light.svg" alt="GitHub" loading="lazy"/>
+          <svg class="logo-plus br" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+          <svg class="logo-plus bl" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="1" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <div class="logo-cell">
+          <img src="https://svgl.app/library/openai_wordmark_light.svg" alt="OpenAI" loading="lazy"/>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="logo-cell">
+          <img src="https://svgl.app/library/turso-wordmark-light.svg" alt="Turso" loading="lazy"/>
+        </div>
+        <div class="logo-cell muted">
+          <img src="https://svgl.app/library/clerk-wordmark-light.svg" alt="Clerk" loading="lazy"/>
+        </div>
+        <div class="logo-cell">
+          <img src="https://svgl.app/library/claude-ai-wordmark-icon_light.svg" alt="Claude AI" loading="lazy"/>
+        </div>
+        <div class="logo-cell muted">
+          <img src="https://svgl.app/library/vercel_wordmark.svg" alt="Vercel" loading="lazy"/>
+        </div>
+
+        <!-- Bottom full-width border -->
+        <div style="position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);width:100vw;height:1px;background:rgba(255,255,255,0.08);pointer-events:none"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════ COMPONENT 5 · TESTIMONIALS ══════════ -->
+  <section id="testimonials" class="py-24 px-4 overflow-hidden" style="background:rgba(4,4,14,0.9)">
+    <div class="max-w-6xl mx-auto">
+
+      <!-- Header -->
+      <div class="flex flex-col items-center max-w-lg mx-auto mb-12 reveal">
+        <div class="border border-white/15 py-1 px-4 rounded-lg text-sm text-gray-400 mb-5 font-medium">
+          Testimonials
+        </div>
+        <h2 class="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl text-center tracking-tight">
+          What our users say
+        </h2>
+        <p class="text-center mt-4 text-gray-400 text-base">See what our customers have to say about us.</p>
+      </div>
+
+      <!-- Scrolling columns -->
+      <div class="flex justify-center gap-5 reveal" style="transition-delay:0.15s">
+        <div class="testi-col"><div class="testi-scroll" id="col1" style="animation:scroll-up 15s linear infinite"></div></div>
+        <div class="testi-col hidden md:block"><div class="testi-scroll" id="col2" style="animation:scroll-up 19s linear infinite"></div></div>
+        <div class="testi-col hidden lg:block"><div class="testi-scroll" id="col3" style="animation:scroll-up 17s linear infinite"></div></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════ COMPONENT 6 · WORLD MAP ══════════ -->
+  <section id="worldmap" class="py-24 px-4" style="background:#000">
+    <div class="max-w-7xl mx-auto">
+
+      <!-- Header -->
+      <div class="text-center mb-12 reveal">
+        <p class="font-heading font-bold text-2xl md:text-4xl">
+          Remote <span class="text-gray-400">
+            <span id="connectivity-text"></span>
+          </span>
+        </p>
+        <p class="text-gray-500 max-w-2xl mx-auto mt-4 text-base leading-relaxed">
+          Break free from traditional boundaries. Work from anywhere, at the comfort of your own studio apartment.
+          Perfect for Nomads and Travellers.
+        </p>
+      </div>
+
+      <!-- Map -->
+      <div class="map-container reveal" style="transition-delay:0.15s">
+        <div class="map-dot-bg"></div>
+        <div class="map-fade"></div>
+
+        <svg class="map-svg" viewBox="0 0 800 400" aria-label="World connectivity map">
+          <defs>
+            <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="white"   stop-opacity="0"/>
+              <stop offset="5%"   stop-color="#0EA5E9" stop-opacity="1"/>
+              <stop offset="95%"  stop-color="#0EA5E9" stop-opacity="1"/>
+              <stop offset="100%" stop-color="white"   stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Paths: Alaska→LA, Alaska→Brazil, Brazil→Lisbon, London→Delhi, Delhi→Vladivostok, Delhi→Nairobi -->
+          <path class="map-path" d="M 68 57 Q 102 15 137 124"    fill="none" stroke="url(#lg1)" stroke-width="1.5" style="animation-delay:0.0s"/>
+          <path class="map-path" d="M 68 57 Q 180 310 293 235"   fill="none" stroke="url(#lg1)" stroke-width="1.5" style="animation-delay:0.5s"/>
+          <path class="map-path" d="M 293 235 Q 336 70 379 114"  fill="none" stroke="url(#lg1)" stroke-width="1.5" style="animation-delay:1.0s"/>
+          <path class="map-path" d="M 400 85 Q 485 20 571 136"   fill="none" stroke="url(#lg1)" stroke-width="1.5" style="animation-delay:1.5s"/>
+          <path class="map-path" d="M 571 136 Q 632 50 692 104"  fill="none" stroke="url(#lg1)" stroke-width="1.5" style="animation-delay:2.0s"/>
+          <path class="map-path" d="M 571 136 Q 526 190 481 203" fill="none" stroke="url(#lg1)" stroke-width="1.5" style="animation-delay:2.5s"/>
+
+          <!-- City dots with pulse -->
+          <!-- Alaska (Fairbanks) -->
+          <circle cx="68"  cy="57"  r="3" fill="#0EA5E9"/>
+          <circle cx="68"  cy="57"  r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" repeatCount="indefinite"/></circle>
+          <!-- Los Angeles -->
+          <circle cx="137" cy="124" r="3" fill="#0EA5E9"/>
+          <circle cx="137" cy="124" r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="0.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="0.4s" repeatCount="indefinite"/></circle>
+          <!-- Brasília -->
+          <circle cx="293" cy="235" r="3" fill="#0EA5E9"/>
+          <circle cx="293" cy="235" r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="0.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="0.8s" repeatCount="indefinite"/></circle>
+          <!-- Lisbon -->
+          <circle cx="379" cy="114" r="3" fill="#0EA5E9"/>
+          <circle cx="379" cy="114" r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="1.2s" repeatCount="indefinite"/></circle>
+          <!-- London -->
+          <circle cx="400" cy="85"  r="3" fill="#0EA5E9"/>
+          <circle cx="400" cy="85"  r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="1.6s" repeatCount="indefinite"/></circle>
+          <!-- New Delhi -->
+          <circle cx="571" cy="136" r="3" fill="#0EA5E9"/>
+          <circle cx="571" cy="136" r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="2.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="2.0s" repeatCount="indefinite"/></circle>
+          <!-- Vladivostok -->
+          <circle cx="692" cy="104" r="3" fill="#0EA5E9"/>
+          <circle cx="692" cy="104" r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="2.4s" repeatCount="indefinite"/></circle>
+          <!-- Nairobi -->
+          <circle cx="481" cy="203" r="3" fill="#0EA5E9"/>
+          <circle cx="481" cy="203" r="3" fill="#0EA5E9" opacity="0.5"><animate attributeName="r" values="3;10;3" dur="2s" begin="2.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="2s" begin="2.8s" repeatCount="indefinite"/></circle>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════ COMPONENT 7 · FAQs ══════════ -->
+  <section id="faqs" class="py-24 px-4">
+    <div class="mx-auto w-full max-w-3xl">
+
+      <div class="mb-8 reveal">
+        <h2 class="font-heading font-bold text-3xl md:text-4xl mb-3">Frequently Asked Questions</h2>
+        <p class="text-gray-400 max-w-2xl text-base">
+          Here are some common questions about CorrectRobo. If you don't find your answer, feel free to reach out.
+        </p>
+      </div>
+
+      <!-- Accordion -->
+      <div id="faq-list" class="reveal" style="transition-delay:0.1s"></div>
+
+      <p class="text-gray-400 text-sm mt-6 reveal" style="transition-delay:0.2s">
+        Can't find what you're looking for? Contact our
+        <a href="#" class="text-primary hover:underline">customer support team</a>
+      </p>
+    </div>
+  </section>
+
+
+  <!-- ══════════ FOOTER ══════════ -->
+  <footer class="py-12 px-4" style="border-top:1px solid rgba(255,255,255,0.06)">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-5">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
+             style="background:linear-gradient(135deg,#FF9966,#FF5E62)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2a2 2 0 0 1 2 2v1h2a2 2 0 0 1 2 2v2h1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-1v2a2 2 0 0 1-2 2h-2v1a2 2 0 0 1-4 0v-1H8a2 2 0 0 1-2-2v-2H5a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1h1V7a2 2 0 0 1 2-2h2V4a2 2 0 0 1 2-2z" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="9.5" cy="11.5" r="1" fill="#fff"/>
+            <circle cx="14.5" cy="11.5" r="1" fill="#fff"/>
+            <path d="M10 15s.667.5 2 .5 2-.5 2-.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="font-heading font-semibold text-white text-sm">CorrectRobo</span>
+      </div>
+      <p class="text-gray-600 text-xs">&copy; 2026 CorrectRobo. All rights reserved.</p>
+      <div class="flex gap-6">
+        <a href="#" class="text-xs text-gray-500 hover:text-primary transition-colors">Privacy</a>
+        <a href="#" class="text-xs text-gray-500 hover:text-primary transition-colors">Terms</a>
+        <a href="#" class="text-xs text-gray-500 hover:text-primary transition-colors">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ══════════ SCRIPTS ══════════ -->
+  <script>
+    // ── Mobile menu ──────────────────────────
+    function toggleMenu() {
+      document.getElementById('mobile-menu').classList.toggle('open');
+    }
+
+    // ── Evervault Card ───────────────────────
+    const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    function randStr(n) {
+      let s = '';
+      for (let i = 0; i < n; i++) s += CHARS[Math.floor(Math.random() * CHARS.length)];
+      return s;
+    }
+
+    const everCard  = document.getElementById('ever-card');
+    const everGrad  = document.getElementById('ever-grad');
+    const everChars = document.getElementById('ever-chars-layer');
+    const everText  = document.getElementById('ever-text');
+    everText.textContent = randStr(1800);
+
+    function everMove(e) {
+      const r = everCard.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const mask = `radial-gradient(250px at ${x}px ${y}px, white, transparent)`;
+      everGrad.style.opacity  = '1';
+      everChars.style.opacity = '1';
+      everGrad.style.webkitMaskImage  = mask;
+      everGrad.style.maskImage        = mask;
+      everChars.style.webkitMaskImage = mask;
+      everChars.style.maskImage       = mask;
+      everText.textContent = randStr(1800);
+    }
+    function everLeave() {
+      everGrad.style.opacity  = '0';
+      everChars.style.opacity = '0';
+    }
+
+    // ── Testimonials ─────────────────────────
+    const testimonials = [
+      { text: "This AI revolutionized our operations, streamlining finance and inventory. The cloud-based platform keeps us productive, even remotely.", img: "https://randomuser.me/api/portraits/women/1.jpg", name: "Briana Patton",  role: "Operations Manager" },
+      { text: "Implementing CorrectRobo was smooth and quick. The customizable, user-friendly interface made team training effortless.",              img: "https://randomuser.me/api/portraits/men/2.jpg",   name: "Bilal Ahmed",    role: "IT Manager" },
+      { text: "The support team is exceptional, guiding us through setup and providing ongoing assistance, ensuring our satisfaction.",               img: "https://randomuser.me/api/portraits/women/3.jpg", name: "Saman Malik",   role: "Customer Support Lead" },
+      { text: "Seamless integration enhanced our business operations and efficiency. Highly recommend for its intuitive interface.",                  img: "https://randomuser.me/api/portraits/men/4.jpg",   name: "Omar Raza",     role: "CEO" },
+      { text: "Robust features and quick support have transformed our workflow, making us significantly more efficient.",                            img: "https://randomuser.me/api/portraits/women/5.jpg", name: "Zainab Hussain", role: "Project Manager" },
+      { text: "The smooth implementation exceeded expectations. It streamlined processes, improving overall business performance.",                   img: "https://randomuser.me/api/portraits/women/6.jpg", name: "Aliza Khan",    role: "Business Analyst" },
+      { text: "Our business functions improved with a user-friendly design and consistently positive customer feedback.",                            img: "https://randomuser.me/api/portraits/men/7.jpg",   name: "Farhan Siddiqui", role: "Marketing Director" },
+      { text: "They delivered a solution that exceeded expectations, truly understanding our needs and enhancing our operations.",                    img: "https://randomuser.me/api/portraits/women/8.jpg", name: "Sana Sheikh",   role: "Sales Manager" },
+      { text: "Using CorrectRobo, our online presence and conversion rate significantly improved, boosting overall business performance.",           img: "https://randomuser.me/api/portraits/men/9.jpg",   name: "Hassan Ali",    role: "E-commerce Manager" },
+    ];
+
+    function makeCard(t) {
+      return `<div class="testi-card">
+        <p class="text-gray-300 text-sm leading-relaxed">${t.text}</p>
+        <div class="flex items-center gap-3 mt-5">
+          <img src="${t.img}" alt="${t.name}" class="w-10 h-10 rounded-full object-cover" loading="lazy"/>
+          <div>
+            <div class="font-medium text-sm text-white">${t.name}</div>
+            <div class="text-xs text-gray-500 mt-0.5">${t.role}</div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function fillCol(id, items) {
+      const col = document.getElementById(id);
+      // Duplicate for seamless infinite scroll
+      col.innerHTML = [...items, ...items].map(makeCard).join('');
+    }
+
+    fillCol('col1', testimonials.slice(0, 3));
+    fillCol('col2', testimonials.slice(3, 6));
+    fillCol('col3', testimonials.slice(6, 9));
+
+    // ── World map "Connectivity" letter-by-letter ─
+    const word = 'Connectivity';
+    const target = document.getElementById('connectivity-text');
+    let ci = 0;
+    function typeNext() {
+      if (ci < word.length) {
+        target.textContent += word[ci++];
+        setTimeout(typeNext, 80);
+      }
+    }
+    const mapObs = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) { typeNext(); mapObs.disconnect(); }
+    }, { threshold: 0.4 });
+    mapObs.observe(document.getElementById('worldmap'));
+
+    // ── FAQs ─────────────────────────────────
+    const faqs = [
+      { q: 'What is CorrectRobo?',                          a: 'CorrectRobo is a next-generation AI platform that transforms how teams work — automating complexity, amplifying creativity, and delivering results at machine speed.' },
+      { q: 'Who can benefit from CorrectRobo?',             a: 'CorrectRobo is built for founders, product teams, and agencies that want to accelerate idea validation and delivery at any scale.' },
+      { q: 'What features does CorrectRobo include?',       a: 'CorrectRobo offers smart reasoning, lightning-fast inference, enterprise-grade security, workflow automation, real-time team collaboration, and deep analytics — all in one platform.' },
+      { q: 'Can I customize the AI in CorrectRobo?',        a: 'Yes. CorrectRobo provides editable AI pipelines and code scaffolding so you can tailor every workflow to your brand and technical stack.' },
+      { q: 'Does CorrectRobo integrate with existing tools?', a: 'CorrectRobo connects with popular source control systems, design tools, and cloud providers so it fits naturally into your current workflow.' },
+      { q: 'How do I get support while using CorrectRobo?', a: 'You can access detailed docs, community forums, and dedicated customer success channels for help at any time — 24/7.' },
+      { q: 'How do I get started with CorrectRobo?',        a: 'Sign up for a free trial, explore our onboarding guides, and our team will have you productive in under an hour.' },
+    ];
+
+    const faqList = document.getElementById('faq-list');
+    faqs.forEach((faq, i) => {
+      const isFirst = i === 0;
+      const isLast  = i === faqs.length - 1;
+      const el = document.createElement('div');
+      el.className = 'faq-item' + (isFirst ? ' open' : '');
+      el.style.cssText = `
+        border: 1px solid rgba(255,255,255,0.09);
+        background: rgba(255,255,255,0.02);
+        position: relative;
+        border-radius: ${isFirst ? '8px 8px 0 0' : isLast ? '0 0 8px 8px' : '0'};
+        margin-top: ${i === 0 ? '0' : '-1px'};
+      `;
+      el.innerHTML = `
+        <button onclick="toggleFaq(this)"
+                class="w-full flex items-center justify-between px-5 py-4 text-left text-sm font-medium text-white hover:text-primary transition-colors gap-4">
+          <span>${faq.q}</span>
+          <svg class="faq-chevron w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+        <div class="faq-content px-5 pb-4 text-sm text-gray-400 leading-relaxed">${faq.a}</div>
+      `;
+      faqList.appendChild(el);
+    });
+
+    function toggleFaq(btn) {
+      btn.closest('.faq-item').classList.toggle('open');
+    }
+
+    // ── Scroll reveal ─────────────────────────
+    const revealObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          revealObs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+    // Trigger hero reveals on load
+    window.addEventListener('load', () => {
+      document.querySelectorAll('#hero .reveal').forEach(el => el.classList.add('visible'));
+    });
+  </script>
+</body>
+</html>
